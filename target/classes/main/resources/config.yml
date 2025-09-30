@@ -1,0 +1,48 @@
+# Tempo em que o primeiro cliente chega
+tempoInicial: 2.0
+
+# Quantidade de números aleatórios a sortear antes de encerrar a simulação
+numeroAleatorios: 100000
+
+# Lista de nós (filas) da rede
+nos:
+  - id: 1
+    nome: "No1"
+    servidores: 1
+    capacidade: -1            # -1 = capacidade infinita
+    chegadaMin: 2.0           # intervalo de chegada em minutos
+    chegadaMax: 4.0
+    servicoMin: 1.0
+    servicoMax: 2.0
+    rotas:
+      - destino: 2
+        prob: 0.8
+      - destino: -1           # -1 significa “sair do sistema”
+        prob: 0.2
+
+  - id: 2
+    nome: "No2"
+    servidores: 2
+    capacidade: 5
+    # neste nó não entram clientes externos, só roteados
+    servicoMin: 4.0
+    servicoMax: 6.0
+    rotas:
+      - destino: 3
+        prob: 0.5
+      - destino: -1
+        prob: 0.2
+      # os 30% restantes podem ser tratados como retorno implícito ao exterior
+      # ou você pode ajustar para somar 1.0 exatamente
+
+  - id: 3
+    nome: "No3"
+    servidores: 2
+    capacidade: 10
+    servicoMin: 5.0
+    servicoMax: 15.0
+    rotas:
+      - destino: 2
+        prob: 0.7
+      - destino: -1
+        prob: 0.3
