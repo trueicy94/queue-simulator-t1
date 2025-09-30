@@ -1,7 +1,9 @@
 package simulator;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class Fila {
 
@@ -12,7 +14,7 @@ public class Fila {
     private final double tempoServicoMax;
 
     private int clientes = 0;
-    private final double[] tempoPorOcupacao;
+    private final Map<Integer, Double> tempoPorOcupacao = new HashMap<>();
     private int perdas = 0;
 
     private final List<Rota> rotas = new ArrayList<>();
@@ -24,14 +26,15 @@ public class Fila {
         this.servidores = servidores;
         this.tempoServicoMin = tMin;
         this.tempoServicoMax = tMax;
-        this.tempoPorOcupacao = new double[capacidade + 1];
-    }
+            }
 
     public int getId() { return id; }
     public int getClientes() { return clientes; }
     public int getCapacidade() { return capacidade; }
     public int getServidores() { return servidores; }
-    public double[] getTempoPorOcupacao() { return tempoPorOcupacao; }
+    public Map<Integer, Double> getTempoPorOcupacao() {
+        return tempoPorOcupacao;
+    }
     public int getPerdas() { return perdas; }
     public List<Rota> getRotas() { return rotas; }
 
@@ -42,7 +45,7 @@ public class Fila {
     public void addPerda() { perdas++; }
 
     public void acumulaTempo(double elapsed) {
-        tempoPorOcupacao[clientes] += elapsed;
+        tempoPorOcupacao.merge(clientes, elapsed, Double::sum);
     }
 
     public double sorteiaTempoServico(Gerador rng) {

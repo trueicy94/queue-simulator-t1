@@ -1,6 +1,10 @@
 package simulator;
 
+import org.yaml.snakeyaml.Yaml;
+
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.*;
 
 public class Simulador {
@@ -10,8 +14,8 @@ public class Simulador {
             new PriorityQueue<>();
     private final ArrayList<Fila> filas = new ArrayList<>();
     private final Gerador rng = new Gerador(96, 6000, 74644981083.0, 258.0);
-    private final double chegadaMin;
-    private final double chegadaMax;
+    private double chegadaMin;
+    private double chegadaMax;
     private int maxEventos = 100000;
 
     public Simulador(double chegadaMin, double chegadaMax) {
@@ -95,35 +99,58 @@ public class Simulador {
         System.out.printf("Tempo total: %.2f min%n", tempoGlobal);
         for (Fila f : filas) {
             System.out.println("Fila " + f.getId());
-            for (int i = 0; i < f.getTempoPorOcupacao().length; i++) {
+            for (Map.Entry<Integer, Double> entry : f.getTempoPorOcupacao().entrySet()) {
                 System.out.printf("  %d clientes: %.2f min%n",
-                        i, f.getTempoPorOcupacao()[i]);
+                        entry.getKey(), entry.getValue());
             }
             System.out.println("  Perdas: " + f.getPerdas());
         }
     }
 
     public void carregarConfig() throws Exception {
-        // abre o config.yml que está em src/main/resources
+        Yaml yaml = new Yaml();
         try (InputStream in = getClass().getResourceAsStream("/config.yml")) {
-            if (in == null) {
-                throw new IllegalStateException("Arquivo config.yml não encontrado no classpath");
+            Map<String, Object> root = yaml.load(in);
+
+            // Parâmetros globais
+            this.tempoGlobal = ((Number) root.get("tempoInicial")).doubleValue();
+            this.maxEventos = ((Number) root.get("numeroAleatorios")).intValue();
+
+            List<Map<String, Object>> nos = (List<Map<String, Object>>) root.get("nos");
+            for (Map<String, Object> no : nos) {
+                int id = ((Number) no.get("id")).intValue();
+                int servidores = ((Number) no.get("servidores")).intValue();
+                int capacidade = ((Number) no.get("capacidade")).intValue();
+                double servicoMin = ((Number) no.get("servicoMin")).doubleValue();
+                double servicoMax = ((Number) no.get("servicoMax")).doubleValue();
+
+                Fila fila = new Fila(id, capacidade, servidores, servicoMin, servicoMax);
+
+                // Rotas
+                List<Map<String, Object>> rotas = (List<Map<String, Object>>) no.get("rotas");
+                for (Map<String, Object> rota : rotas) {
+                    int destino = ((Number) rota.get("destino")).intValue();
+                    double prob = ((Number) rota.get("prob")).doubleValue();
+                    fila.addRota(new Rota(destino, prob));
+                }
+
+                addFila(fila);
+
+                // Se houver chegada externa, agenda a primeira
+                if (no.containsKey("chegadaMin") && no.containsKey("chegadaMax")) {
+                    this.chegadaMin = ((Number) no.get("chegadaMin")).doubleValue();
+                    this.chegadaMax = ((Number) no.get("chegadaMax")).doubleValue();
+                    agendarChegadaExterna(id);
+                }
             }
-
-            // se estiver usando SnakeYAML, por exemplo:
-            // Yaml yaml = new Yaml();
-            // Map<String,Object> dados = yaml.load(in);
-            // System.out.println(dados);
-
-            // ou apenas para testar:
-            String texto = new String(in.readAllBytes());
-            System.out.println(texto);
         }
     }
 
     public static void main(String[] args) throws Exception {
-        Simulador sim = new Simulador(2.0, 4.0);
-        sim.carregarConfig();
+        Simulador sim = new Simulador(0.0, 0.0); // valores temporários, serão sobrescritos pelo YAML
+        sim.carregarConfig();                    // carrega config.yml e agenda chegada externa
+        sim.executar();                          // inicia a simulação
     }
+
 }
 
